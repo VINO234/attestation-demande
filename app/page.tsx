@@ -1,69 +1,95 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { TYPES, valider, type Demande, type Erreurs } from "../lib/validation";
+
+const champ = "mt-1 w-full rounded border border-gray-500 bg-white p-2 text-black";
+
+export default function Accueil() {
+  const router = useRouter();
+  // useState ≈ ref() de Vue, mais on modifie la valeur avec la fonction "set".
+  const [demande, setDemande] = useState<Demande>({ nom: "", dateNaissance: "", type: "" });
+  const [erreurs, setErreurs] = useState<Erreurs>({});
+  const [echec, setEchec] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+
+  // value + onChange ≈ v-model
+  function modifier(cle: keyof Demande, valeur: string) {
+    setDemande({ ...demande, [cle]: valeur });
+  }
+
+  async function envoyer(e: FormEvent) {
+    e.preventDefault(); // ≈ @submit.prevent
+    const trouvees = valider(demande);
+    setErreurs(trouvees);
+    setEchec("");
+    if (Object.keys(trouvees).length > 0) return;
+
+    setEnvoi(true);
+    try {
+      const reponse = await fetch("/api/demandes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(demande),
+      });
+      if (!reponse.ok) throw new Error();
+      const { numero } = await reponse.json();
+      router.push(`/confirmation?numero=${encodeURIComponent(numero)}`);
+    } catch {
+      setEchec("L’envoi a échoué. Vérifiez votre connexion puis réessayez.");
+      setEnvoi(false);
+    }
+  }
+
+  // Attributs d'accessibilité communs aux trois champs
+  const a11y = (cle: keyof Demande) => ({
+    id: cle,
+    value: demande[cle],
+    className: champ,
+    "aria-invalid": Boolean(erreurs[cle]),
+    "aria-describedby": erreurs[cle] ? `${cle}-erreur` : undefined,
+  });
+
+  // ≈ v-if
+  const erreur = (cle: keyof Demande) =>
+    erreurs[cle] && (
+      <p id={`${cle}-erreur`} role="alert" className="mt-1 text-sm text-red-700 dark:text-red-400">
+        {erreurs[cle]}
+      </p>
+    );
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="mx-auto max-w-md p-6">
+      <p className="text-sm">Projet de démonstration, données fictives uniquement.</p>
+      <h1 className="mt-2 mb-6 text-2xl font-bold">Demander une attestation</h1>
+
+      <form onSubmit={envoyer} noValidate className="space-y-4">
+        <div>
+          <label htmlFor="nom">Nom complet</label>
+          <input {...a11y("nom")} autoComplete="name" onChange={(e) => modifier("nom", e.target.value)} />
+          {erreur("nom")}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div>
+          <label htmlFor="dateNaissance">Date de naissance</label>
+          <input {...a11y("dateNaissance")} type="date" onChange={(e) => modifier("dateNaissance", e.target.value)} />
+          {erreur("dateNaissance")}
         </div>
-      </main>
-    </div>
+        <div>
+          <label htmlFor="type">Type d’attestation</label>
+          <select {...a11y("type")} onChange={(e) => modifier("type", e.target.value)}>
+            <option value="">Choisir…</option>
+            {TYPES.map((t) => (
+              <option key={t}>{t}</option> // key ≈ :key avec v-for
+            ))}
+          </select>
+          {erreur("type")}
+        </div>
+        {echec && <p role="alert">{echec}</p>}
+        <button disabled={envoi} className="w-full rounded bg-blue-800 p-3 font-semibold text-white disabled:opacity-60">
+          {envoi ? "Envoi en cours…" : "Envoyer ma demande"}
+        </button>
+      </form>
+    </main>
   );
 }
