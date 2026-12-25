@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="flex-1">{children}</div>
 
         <footer className="border-t border-gray-300 p-4 text-center text-sm">
-          © {new Date().getFullYear()} Kévin Alaye. Projet de démonstration, sans lien avec une
+          © 2026 Kévin Alaye. Projet de démonstration, sans lien avec une
           administration.
         </footer>
       </body>
